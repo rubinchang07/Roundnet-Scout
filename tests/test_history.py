@@ -40,6 +40,10 @@ class HistoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected player"):
             ingest(self.source, DAY, BEFORE, "Ellis")
 
+    def test_third_place(self):
+        self.write(FIRST.replace("ROUND OF 16", "3RD PLACE"))
+        self.assertEqual(read_history(self.source, DAY)[0].stage, "placement")
+
     def test_suspect_observations(self):
         self.write(FIRST.replace("Win", "Loss"), FIRST.replace("21,17", "0,-2"),
                    FIRST.replace("21,17", "13,217"), FIRST.replace("2025", "2027"),

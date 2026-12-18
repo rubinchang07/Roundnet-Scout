@@ -12,6 +12,13 @@ python3 -m scout report --roster examples/roster.csv --games examples/games.csv 
 
 The second command prints JSON. To save a local copy, run `mkdir -p reports` and append `> reports/north.json` to the report command. Fatal input errors go to stderr with a nonzero exit code.
 
+For a readable page, add `--format html` and open the file in a browser. It leads with a summary for each projected opponent and keeps game lists and data checks collapsed. You can also render a saved JSON report. `scout/render.py` only formats the report and computes no new numbers.
+
+```sh
+python3 -m scout report --roster examples/roster.csv --games examples/games.csv --team t1 --before 2026-12-19 --format html > reports/north.html
+python3 -m scout render reports/north.json > reports/north.html
+```
+
 ### Inputs
 
 The examples are fictional. For private scouting, use only exports you have permission to process locally. Store them under ignored `data/` and keep generated reports private. See [the input contract](ARCHITECTURE.md#input-contract) for exact UTF-8 headers.
@@ -92,3 +99,21 @@ Choose a fresh games output path for each run. The example has three observation
 5. The games CSV is a machine input for scout report. It includes reviewed suspect copies with non-played statuses for conflict detection. Only reviewed rows are exported. Keep the audit alongside it to trace games_line back to source_row. The report applies division, target-event, score, status and duplicate rules. Review disputed copies together. Partial coverage can miss conflicts.
 
 Do not open untrusted CSV text as executable spreadsheet formulas. The JSON review is intended for inspection.
+
+## Offline pool dashboard
+
+Build one self-contained HTML page from permitted Player Pages copies. Open the saved file locally. It works offline, with expandable opponents and individual results. The synthetic example uses a small sample with incomplete profile coverage.
+
+```sh
+mkdir -p reports
+python3 -m scout dashboard --roster examples/roster.csv --team t1 --title "Winter Cup" \
+  --observed-on 2026-12-17 --before 2026-12-19 \
+  --history examples/history.csv > reports/winter.html
+```
+
+Supply multiple CSV or TSV paths after `--history`. Use one snapshot date for all copies. Each file should contain at most one complete table per player. Overlap between files is allowed. If two files provide different versions of one player's page, review them and select a consistent snapshot. Use matching tournament codes in the roster and history for target exclusion. Add `--format json` to inspect game evidence, row references and exclusion reasons. Under `diagnostics.sources`, each reference maps to a file and original line. Game IDs are local to this build. Keep both outputs private.
+
+- `scout/reconcile.py` removes repeated pages first. For each date, tournament, division, round and pair of sides, it aligns scores across profiles. Two identical results on one page remain two games. Disagreeing score sets across profiles are held for review. Missing copies and identical repeated rows can still be ambiguous without source IDs.
+- These matches are provisional. Only unique normalized roster names with a supplied profile can stand in for roster IDs. Ambiguous players are flagged. Other names are event-local labels. Use the reviewed CSV workflow above for verified links and stable game IDs.
+- `scout/dashboard.py` applies the exclusive cutoff and reuses the existing meeting and record calculations. It shows all historical divisions for scouting context. Each event retains its own label. Unlabeled rounds stay in evidence and out of stage records. A shared opponent requires the same two opposing players on the same date, at the same event and level.
+- `scout/pool_html.py` formats this data. Each card opens independently of any network connection. A small inline script keeps the selected card in view. Native disclosure controls work with scripts disabled.

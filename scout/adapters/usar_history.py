@@ -26,7 +26,7 @@ def _stage(label):
     label = label.upper()
     if label in ("POOL", "POOL PLAY"):
         return "pool"
-    if re.fullmatch(r"(?:P\d+: .+|CONS_\d+_\d+ MATCH \d+)", label):
+    if label == "3RD PLACE" or re.fullmatch(r"(?:P\d+: .+|CONS_\d+_\d+ MATCH \d+)", label):
         return "placement"
     if re.fullmatch(r"(?:ROUND OF \d+|QUARTER-FINAL|SEMI-FINAL|FINAL)", label):
         return "bracket"

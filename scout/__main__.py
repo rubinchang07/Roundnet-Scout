@@ -5,8 +5,12 @@ from datetime import date
 import json
 
 from .adapters.usar import read_open_rankings
+from .adapters.usar_history import read_history
+from .dashboard import build_dashboard
+from .pool_html import render_dashboard
 from .history import ingest
 from .imports import read_games, read_roster
+from .render import render_html
 from .report import build_report
 from .review import review
 
@@ -35,6 +39,18 @@ def main():
     report.add_argument("--games", required=True)
     report.add_argument("--team", required=True)
     report.add_argument("--before", type=date.fromisoformat, required=True)
+    report.add_argument("--format", choices=("json", "html"), default="json",
+                        help="json (default) for data, html for a readable page")
+    render = commands.add_parser("render", help="Render a saved JSON report as HTML")
+    render.add_argument("path")
+    dashboard = commands.add_parser("dashboard", help="Offline pool dashboard from Player Pages")
+    dashboard.add_argument("--roster", required=True)
+    dashboard.add_argument("--history", nargs="+", required=True)
+    dashboard.add_argument("--team", required=True)
+    dashboard.add_argument("--before", type=date.fromisoformat, required=True)
+    dashboard.add_argument("--observed-on", type=date.fromisoformat, required=True)
+    dashboard.add_argument("--title", default="Pool scouting")
+    dashboard.add_argument("--format", choices=("html", "json"), default="html")
     args = parser.parse_args()
     try:
         if args.command == "usar-open":
@@ -54,12 +70,28 @@ def main():
         elif args.command == "resolve":
             result = review(args.roster, args.rankings, args.observed_on, args.before,
                             args.confirmations)
+        elif args.command == "dashboard":
+            tables = {path: read_history(path, args.observed_on) for path in args.history}
+            result = build_dashboard(read_roster(args.roster), tables, args.team,
+                                     args.observed_on, args.before)
+            if args.format == "html":
+                print(render_dashboard(result, args.title), end="")
+                return
+        elif args.command == "render":
+            with open(args.path, encoding="utf-8") as f:
+                result = json.load(f)
+            if not isinstance(result, dict) or "opponents" not in result:
+                raise ValueError(f"{args.path} is not a scout report")
+            args.format = "html"
         else:
             result = build_report(read_roster(args.roster), read_games(args.games),
                                   args.team, args.before)
     except (OSError, csv.Error, ValueError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result, indent=2, allow_nan=False))
+    if getattr(args, "format", "json") == "html":
+        print(render_html(result), end="")
+    else:
+        print(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":
