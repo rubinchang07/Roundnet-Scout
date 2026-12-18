@@ -4,12 +4,16 @@ from dataclasses import asdict
 from datetime import date
 import json
 
+from .adapters.fwango import read_tournament
+from .projection import compare, project
+from .projection_html import render_projection
+from .tournament import tournament_report
 from .adapters.usar import read_open_rankings
 from .adapters.usar_history import read_history
 from .dashboard import build_dashboard
 from .pool_html import render_dashboard
 from .history import ingest
-from .imports import read_games, read_roster
+from .imports import _rows, read_games, read_roster
 from .render import render_html
 from .report import build_report
 from .review import review
@@ -18,6 +22,23 @@ from .review import review
 def main():
     parser = argparse.ArgumentParser(prog="python3 -m scout")
     commands = parser.add_subparsers(dest="command", required=True)
+    fwango = commands.add_parser("fwango", help="Import a local Fwango Teams snapshot")
+    fwango.add_argument("path")
+    fwango.add_argument("--url", required=True, help="Source event URL for attribution")
+    fwango.add_argument("--observed-on", type=date.fromisoformat, required=True)
+    fwango.add_argument("--before", type=date.fromisoformat, required=True)
+    fwango.add_argument("--roster", help="Compare an existing single-division roster")
+    projection = commands.add_parser("project", help="Project snake pools from Fwango and USAR")
+    projection.add_argument("path")
+    projection.add_argument("--url", required=True)
+    projection.add_argument("--division", required=True)
+    projection.add_argument("--reference", help="Optional snapshot-bound seed comparison CSV")
+    projection.add_argument("--format", choices=("json", "html"), default="json")
+    projection.add_argument("--pools", type=int, required=True)
+    projection.add_argument("--rankings", required=True)
+    projection.add_argument("--observed-on", type=date.fromisoformat, required=True)
+    projection.add_argument("--rankings-on", type=date.fromisoformat, required=True)
+    projection.add_argument("--before", type=date.fromisoformat, required=True)
     rankings = commands.add_parser("usar-open", help="Normalize a USAR Open Rankings CSV")
     rankings.add_argument("path")
     rankings.add_argument("--observed-on", type=date.fromisoformat, required=True)
@@ -53,7 +74,21 @@ def main():
     dashboard.add_argument("--format", choices=("html", "json"), default="html")
     args = parser.parse_args()
     try:
-        if args.command == "usar-open":
+        if args.command == "fwango":
+            event = read_tournament(args.path, args.url, args.observed_on)
+            roster = read_roster(args.roster) if args.roster else None
+            result = tournament_report(event, args.before, roster)
+        elif args.command == "project":
+            event = read_tournament(args.path, args.url, args.observed_on)
+            snapshot = read_open_rankings(args.rankings, observed_on=args.rankings_on)
+            result = project(event, snapshot, args.division, args.pools, args.before)
+            if args.reference:
+                fields = "snapshot_id source_line seed pool display_value"
+                result["comparison"] = compare(result, (r for _, r in _rows(args.reference, fields)))
+            if args.format == "html":
+                print(render_projection(result), end="")
+                return
+        elif args.command == "usar-open":
             snapshot = read_open_rankings(args.path, observed_on=args.observed_on)
             result = {
                 "schema_version": 1,

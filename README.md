@@ -117,3 +117,46 @@ Supply multiple CSV or TSV paths after `--history`. Use one snapshot date for al
 - These matches are provisional. Only unique normalized roster names with a supplied profile can stand in for roster IDs. Ambiguous players are flagged. Other names are event-local labels. Use the reviewed CSV workflow above for verified links and stable game IDs.
 - `scout/dashboard.py` applies the exclusive cutoff and reuses the existing meeting and record calculations. It shows all historical divisions for scouting context. Each event retains its own label. Unlabeled rounds stay in evidence and out of stage records. A shared opponent requires the same two opposing players on the same date, at the same event and level.
 - `scout/pool_html.py` formats this data. Each card opens independently of any network connection. A small inline script keeps the selected card in view. Native disclosure controls work with scripts disabled.
+
+## Milestone 2.3 — Fwango tournament snapshots
+
+Use an authorized local copy of the public English [Fwango event page](https://fwango.io/ers26championship) for private scouting. The initial HTML is a JavaScript app shell. The pilot uses the rendered Teams panel. No supported public registration API or self-service public file download was verified. Automated collection and redistribution rights are unconfirmed. Keep real inputs in ignored data/ and outputs in reports/. Omit contact, payment and account data.
+
+### Capture and import
+
+Use [the synthetic text copy](examples/fwango.txt) as the exact layout. This is a Scout capture convention, not an official Fwango export. Use UTF-8 with one value per line and no blank lines.
+
+1. Copy the sport (Roundnet), title, English event date, Registrations heading, displayed division count, registration status, local time label and venue. This adapter supports a single event day.
+2. Copy the Teams and Group by division headings. Clear search and enable grouping. Scroll the Teams pane through the last group. It renders a moving window, so a single select-all can miss entries. Avoid copying overlapping rows twice.
+3. For every group, copy the heading and its parenthesized count on separate lines. Include empty groups. For each listing copy its team name and displayed player summary on separate lines, including non-clickable entries. Omit avatar badges. Check boundaries manually. The importer rejects inconsistent totals but a replacement row can still hide an omission.
+
+```sh
+python3 -m scout fwango examples/fwango.txt --url https://fwango.io/winter26 \
+  --observed-on 2026-12-17 --before 2026-12-19 --roster examples/roster.csv
+```
+
+The URL supplies provenance and the event slug. The command runs offline. Use the actual capture date and an exclusive cutoff. The future event date is allowed. The JSON includes a digest of the source URL, observation date and bytes, event metadata, division labels and counts, original listing text, source lines and provisional pairs. Listing counts include noncompetitive groups. Only select the intended competition division for scouting. Abbreviated squads, placeholders and unclear partnerships retain their source text for review.
+
+The optional roster comparison requires a matching event slug and division. It checks unordered pairs of normalized display names within that division and reports candidate, ambiguous or unresolved matches. A candidate does not establish player identity. Keep local IDs and pool status in the roster. No stable player IDs, seeds, ratings or official pool assignments were present in the copied list. Never derive seeding from display order. The dashboard continues to use the separately reviewed roster.
+
+## Milestone 2.4 — Project a division
+
+Use the same local Fwango capture and USAR Open export as above. Choose a two-player competition division and the number of pools. Both observations must predate the exclusive cutoff. Run this synthetic example from the repository root.
+
+```sh
+mkdir -p reports
+python3 -m scout project examples/projection.txt --url https://fwango.io/winter26 \
+  --division Open --pools 2 --rankings examples/projection.csv \
+  --observed-on 2026-10-10 --rankings-on 2026-10-10 --before 2026-10-11 \
+  --format html > reports/projected-example.html
+```
+
+Omit the format option for JSON with all candidates, ranking lines, raw ratings, suggestions, seeding means and assignments. Source lines and player slots refer to this roster snapshot only. They are not persistent identities. A missing or ambiguous name never receives an actual rating. A unique normalized candidate with a rating supplies provisional evidence even if its rank is blank. Incomplete pairs stop the draw for review.
+
+This models the standard Elo snake option observed in [Pool Maker](https://pool-generator.rallyreview.net/) with the suggested missing values accepted. It does not cover manual overrides, points seeding or power pools.
+
+1. With one missing rating, suggest half the known partner rating rounded to a whole number (half up, bounded to 0–3000). With two missing, use zero for each seeding input. Preserve missing ratings as null.
+2. Sort by descending unrounded mean, then higher individual input, then ascending 32-bit FNV-1a of sorted normalized matched labels joined with a vertical bar. Use MANUAL for suggested inputs. Remaining ties preserve capture order, which may differ from Pool Maker's internal order. Flag these ties. Only round the displayed value.
+3. Deal seeds across pools, reversing direction on each pass. These projections never change the dashboard roster. Save the director's published draw separately.
+
+To compare a screenshot, first generate JSON without a reference. Manually map each displayed team to its registration and review partner changes. Supply a private CSV via `--reference` with columns `snapshot_id,source_line,seed,pool,display_value,note`. Use the roster snapshot digest from the JSON and the Fwango team line. The note is optional. Include every team exactly once. The comparison runs after assignment and cannot change seeds. Keep all real snapshots and reports under ignored data/ and reports/.
