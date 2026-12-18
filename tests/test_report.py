@@ -69,8 +69,9 @@ class ReportTests(unittest.TestCase):
     def test_bad_rows(self):
         rows = [FIRST.replace("18,21", s) for s in ("13,217", "0,0", "1,0", "9,9", "x,2")]
         result = self.rows(*rows, FIRST.replace(",x,", ",a,"), FIRST.replace(",x,", ",,"),
-                           FIRST.replace("pool", "unknown"), FIRST.replace("played", "incomplete"))
-        self.assertEqual(result["diagnostics"]["counts"], dict(invalid_score=5,
+                           FIRST.replace("pool", "unknown"), FIRST.replace("played", "incomplete"),
+                           FIRST.replace("played", "result_mismatch"))
+        self.assertEqual(result["diagnostics"]["counts"], dict(invalid_score=5, result_mismatch=1,
                          invalid_players=1, missing_field=1, unknown_stage=1, not_played=1))
 
     def test_scope_and_names(self):
@@ -81,6 +82,14 @@ class ReportTests(unittest.TestCase):
         result = self.rows(FIRST.replace("Contender", "Elite"),
                            FIRST.replace("2024-06-15", "2026-12-19"))
         self.assertEqual(result["diagnostics"]["counts"], dict(other_division=1, late_game=1))
+
+    def test_conflict_across_division_tags(self):
+        # Regression: the other-division copy used to be dropped before
+        # deduplication, leaving the reversed result uncontested.
+        retagged = SECOND.replace("Contender", "Elite").replace("21,15", "15,21")
+        result = self.rows(SECOND, retagged)
+        self.assertEqual(result["diagnostics"]["counts"], dict(conflict=2))
+        self.assertEqual(result["diagnostics"]["eligible_games"], 0)
 
     def test_split_and_same_side(self):
         split = FIRST.replace("c,d,a,x", "a,c,b,d")

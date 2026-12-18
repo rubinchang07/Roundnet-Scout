@@ -72,6 +72,16 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(report["diagnostics"]["counts"], {"conflict": 2})
         self.assertEqual(report["diagnostics"]["eligible_games"], 1)
 
+    def test_reviewed_problem_keeps_reason(self):
+        # Regression: a reviewed invalid score used to reach the report as not_played.
+        self.write(FIRST.replace("21,17", "13,217"))
+        key = read_history(self.source, DAY)[0].key
+        link = LINKS.read_text().splitlines()[1].split(",", 1)[1]
+        self.links.write_text("\n".join((LINKS.read_text().splitlines()[0], f"{key},{link}")))
+        ingest(self.source, DAY, BEFORE, reviews=self.links, games_out=self.out)
+        report = build_report(read_roster("examples/roster.csv"), read_games(self.out), "t1", BEFORE)
+        self.assertEqual(report["diagnostics"]["counts"], {"invalid_score": 1})
+
     def test_cli_to_report(self):
         cmd = [sys.executable, "-m", "scout", "usar-history", SOURCE, "--observed-on",
                str(DAY), "--before", str(BEFORE), "--reviews", LINKS, "--games-out", self.out]

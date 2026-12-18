@@ -9,22 +9,32 @@ def eligible(entries, team_id: str, candidates, before: date):
     team = entries[team_id]
     if team.snapshot_date >= before:
         raise ValueError("snapshot must precede cutoff")
-    kept, issues = [], []
-    for g in candidates:
+
+    def reason(g, check_division=True):
         if g.event_id == team.event_id:
-            reason = "target_event"
-        elif g.division and g.division != team.division:
-            reason = "other_division"
-        elif g.played_on is None or g.available_on is None:
-            reason = "invalid_date"
-        elif g.played_on >= before:
-            reason = "late_game"
-        elif g.available_on >= before:
-            reason = "late_result"
-        else:
+            return "target_event"
+        if check_division and g.division and g.division != team.division:
+            return "other_division"
+        if g.played_on is None or g.available_on is None:
+            return "invalid_date"
+        if g.played_on >= before:
+            return "late_game"
+        if g.available_on >= before:
+            return "late_result"
+        return None
+
+    reasons = [reason(g) for g in candidates]
+    eligible_keys = {(g.event_id, g.game_id) for g, r in zip(candidates, reasons) if r is None}
+    kept, issues = [], []
+    for g, r in zip(candidates, reasons):
+        # A copy tagged with another division still disputes an eligible copy of
+        # the same game, so pass it on for deduplicate() to flag as a conflict.
+        if r == "other_division" and (g.event_id, g.game_id) in eligible_keys:
+            r = reason(g, check_division=False)
+        if r is None:
             kept.append(g)
-            continue
-        issues.append(Issue(g.row, g.event_id, g.game_id, reason))
+        else:
+            issues.append(Issue(g.row, g.event_id, g.game_id, r))
     return team, kept, issues
 
 

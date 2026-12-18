@@ -4,6 +4,3 @@ __pycache__/
 .env*
 data/
 reports/
-*.csv
-!examples/*.csv
-*.json

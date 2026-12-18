@@ -6,6 +6,10 @@ from datetime import date
 from .models import STAGES, Candidate, Entry, Game, Issue, Observation, Side, pair
 
 ROSTER = "event_id division pool pool_status snapshot_date team_id team_name seed rating p1_id p1_name p2_id p2_name"
+# Non-played statuses that name a known problem keep that name in diagnostics.
+# Reviewed Player Pages rows carry their source problem here (see history.py).
+PROBLEM_STATUSES = ("forfeit", "invalid_score", "invalid_date", "missing_field",
+                    "future_game", "result_mismatch")
 GAMES = "event_id game_id played_on available_on division stage round a1 a2 b1 b2 score_a score_b status"
 
 
@@ -64,7 +68,7 @@ def valid_score(a: int, b: int) -> bool:
 
 def _parse_game(r, played):
     if r["status"] != "played":
-        raise ValueError("forfeit" if r["status"] == "forfeit" else "not_played")
+        raise ValueError(r["status"] if r["status"] in PROBLEM_STATUSES else "not_played")
     if any(not r[k] for k in GAMES.split()):
         raise ValueError("missing_field")
     if r["stage"] not in STAGES:
