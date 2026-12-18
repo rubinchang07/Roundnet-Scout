@@ -1,0 +1,4 @@
+event_id,division,pool,pool_status,snapshot_date,team_id,team_name,seed,rating,p1_id,p1_name,p2_id,p2_name
+winter26,Open Contender,E,projected,2026-12-17,t1,North,5,1302,a,Alex,b,Blair
+winter26,Open Contender,E,projected,2026-12-17,t2,South,32,,c,Casey,d,Drew
+winter26,Open Contender,E,projected,2026-12-17,t3,West,8,1265,e,Ellis,f,Fran
