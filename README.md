@@ -65,3 +65,30 @@ snapshot_id,player_id,source_row,verified_on,evidence
 ```
 
 Copy the review's snapshot_id and the local player ID. Use the original USAR CSV line number (header is line 1), ISO verification date before the cutoff and a nonempty evidence note. A verified alias can differ from the exported name. Confirmations must be one-to-one. The snapshot ID binds the roster bytes, export bytes and observation date, so any change requires fresh review. Only confirmed rows receive a ranking field. The review never edits either input or changes the scouting report.
+
+## Milestone 2 — USAR Player Pages history
+
+Open [USAR Rankings](https://jmhyman.shinyapps.io/USAR-Rankings/), choose **Player Pages**, select Open and a player, then check the Player column after the table refreshes. The old table can remain visible temporarily. Check pagination and filters before assuming full coverage. No history download control was visible during inspection. Use only permitted local table copies for private review. Keep real inputs in data/ and audits in reports/. Bulk access and redistribution rights have not been established.
+
+Use a UTF-8 CSV or tab-separated copy with one header matching [the synthetic example](examples/history.csv). Required columns are Date (YYYY-MM-DD), Tournament, Division, Round, Player, Partner, Opponent1, Opponent2, Result (Win/Loss), PF and PA. Preserve blank rounds. The audit keeps extra fields such as Win Prob., Rating_Change and the four ratings as source text. They do not drive predictions. For one player's file add `--player "Expected Name"` to catch stale tables. For a combined file use one header and one observation date shared by all rows.
+
+### Run the synthetic example
+
+```sh
+mkdir -p reports
+python3 -m scout usar-history examples/history.csv --observed-on 2026-12-17 --before 2026-12-19 > reports/history-review.json
+python3 -m scout usar-history examples/history.csv --observed-on 2026-12-17 --before 2026-12-19 --reviews examples/history_reviews.csv --games-out reports/reviewed-games.csv > reports/history-audit.json
+python3 -m scout report --roster examples/roster.csv --games reports/reviewed-games.csv --team t1 --before 2026-12-19
+```
+
+Choose a fresh games output path for each run. The example has three observations. The report merges one reversed copy and retains two separate 21–17 wins.
+
+### How to review evidence
+
+1. Inspect the JSON rows, keeping the original source file. Each key binds the observation date, source line and fields. It identifies a row for review. Moving or changing the row invalidates that key.
+2. Prepare a private CSV following [the review example](examples/history_reviews.csv). Confirm IDs in Player, Partner, Opponent1, Opponent2 order for a1, a2, b1, b2. PF belongs to side A. Use established local IDs and independent evidence. Names alone cannot confirm a player.
+3. Verify event_id, game_id, division, stage, round and status against a scorecard or other reliable record. Match event IDs to the roster convention for target-event exclusion. Assign mirrored copies the same game ID and separate series games distinct IDs. Stage suggestions are hints. Keep combined divisions separate from single divisions. Leave uncertain observations out of the review CSV and inspect the remaining audit counts.
+4. Record verified_on and evidence for each reviewed row. The result becomes available on the later of observation and verification, since the table supplies no publication date. Both must predate the exclusive cutoff. Never backdate an observation to the tournament date.
+5. The games CSV is a machine input for scout report. It includes reviewed suspect copies with non-played statuses for conflict detection. Only reviewed rows are exported. Keep the audit alongside it to trace games_line back to source_row. The report applies division, target-event, score, status and duplicate rules. Review disputed copies together. Partial coverage can miss conflicts.
+
+Do not open untrusted CSV text as executable spreadsheet formulas. The JSON review is intended for inspection.

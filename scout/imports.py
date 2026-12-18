@@ -58,6 +58,10 @@ def read_roster(path):
     return entries, names
 
 
+def valid_score(a: int, b: int) -> bool:
+    return 0 <= a <= 50 and 0 <= b <= 50 and a != b and max(a, b) > 1
+
+
 def _parse_game(r, played):
     if r["status"] != "played":
         raise ValueError("forfeit" if r["status"] == "forfeit" else "not_played")
@@ -71,7 +75,7 @@ def _parse_game(r, played):
         a, b = int(r["score_a"]), int(r["score_b"])
     except ValueError:
         raise ValueError("invalid_score") from None
-    if not (0 <= a <= 50 and 0 <= b <= 50) or a == b or max(a, b) <= 1:
+    if not valid_score(a, b):
         raise ValueError("invalid_score")
     left = Side(pair(r["a1"], r["a2"]), a)
     right = Side(pair(r["b1"], r["b2"]), b)

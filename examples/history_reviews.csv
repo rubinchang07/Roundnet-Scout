@@ -1,0 +1,4 @@
+key,event_id,game_id,division,stage,round,a1,a2,b1,b2,status,verified_on,evidence
+deff5a81f3d9aba1e7ab70075e68862afdcee2d08e120c49a569fbb7f075aa9b,summer25,g4,Open Contender,bracket,ROUND OF 16,a,b,e,f,played,2026-12-18,Synthetic scorecard game 1
+744e9aaf636bd18e3a4e03dcf78c9b5bc18b9c02adaf1b16b74b772af7ac3378,summer25,g4,Open Contender,bracket,ROUND OF 16,e,f,b,a,played,2026-12-18,Synthetic scorecard game 1
+0debabfc8f48b7b5ffca980ab0ee232ae045af8ef6c8e64c48be83c55bcd45c3,summer25,g5,Open Contender,bracket,ROUND OF 16,a,b,e,f,played,2026-12-18,Synthetic scorecard game 2
